@@ -53,9 +53,8 @@ const upload = multer({
   limits: { fileSize: MAX_SIZE },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const okMime = ALLOWED[ext] &&
-      (ALLOWED[ext].includes(file.mimetype) || file.mimetype === "application/octet-stream");
-    if (okMime) return cb(null, true);
+    // accept by extension (the browser's MIME type is unreliable for Office files)
+    if (ALLOWED[ext]) return cb(null, true);
     const err = new Error("Unsupported file type");
     err.code = "INVALID_TYPE";
     cb(err);
@@ -66,7 +65,10 @@ const upload = multer({
 let files = [];
 
 // ---- routes ----
-app.get("/api/health", (req, res) => res.json({ status: "ok" }));
+app.get("/", (req, res) =>
+  res.json({ name: "DocuVault API", status: "running", health: "/api/health" })
+);
+
 
 app.post("/api/upload", uploadLimiter, upload.single("file"), (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No file sent", code: "NO_FILE" });
